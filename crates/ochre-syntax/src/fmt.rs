@@ -672,8 +672,13 @@ impl<'a> Formatter<'a> {
                         None => p.name.clone(),
                     })
                     .collect();
-                // A bare parameter starts at the closure's first token.
-                if params.len() == 1 && params[0].span.start == expr.span.start {
+                // Grouping the whole closure extends its span. In (x => ...),
+                // unlike ((x) => ...), the arrow still follows the parameter.
+                if params.len() == 1
+                    && (params[0].span.start == expr.span.start
+                        || self.source.get(params[0].span.end..body.span.start)
+                            .is_some_and(|gap| gap.trim_start().starts_with("=>")))
+                {
                     self.out.push_str(&ps[0]);
                 } else {
                     self.out.push_str(&format!("({})", ps.join(", ")));
